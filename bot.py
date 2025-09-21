@@ -48,7 +48,7 @@ async def button_callback(update: Update, context: ContextTypes.DEFAULT_TYPE):
             parse_mode=ParseMode.HTML
         )
 
-def main():
+def main(webhook_mode=False):
     """Start the bot."""
     # Create the Application
     application = Application.builder().token(TOKEN).build()
@@ -57,9 +57,29 @@ def main():
     application.add_handler(CommandHandler("start", start))
     application.add_handler(CallbackQueryHandler(button_callback))
     
-    # Start the bot
-    print("Bot is running...")
-    application.run_polling()
+    if webhook_mode:
+        # Webhook mode for PythonAnywhere
+        from flask import Flask, request
+        
+        app = Flask(__name__)
+        
+        @app.route('/' + TOKEN, methods=['POST'])
+        def webhook():
+            if request.method == "POST":
+                update = Update.de_json(request.get_json(force=True), application.bot)
+                application.process_update(update)
+            return 'ok', 200
+            
+        @app.route('/')
+        def home():
+            return 'Bot is running!', 200
+            
+        # Run the Flask app
+        app.run(host='0.0.0.0', port=5000)
+    else:
+        # Polling mode for local testing
+        print("Bot is running in polling mode...")
+        application.run_polling()
 
 if __name__ == "__main__":
     main()
